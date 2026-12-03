@@ -1,7 +1,9 @@
 # HASIL PENGUJIAN GRAMMAR DAN INTERPRETER DSL LARK
 ## Praktikum 4 – Pemeriksaan Tipe Data
 
-### A. Pengujian Program Valid (Grammar)
+# PENGUJIAN GRAMMAR
+
+### A. Pengujian Program Valid
 
 **Kode DSL:**
 ```text
@@ -14,6 +16,28 @@ return float total
 **Hasil:**
 
 [BERHASIL] Program valid berhasil diparse.
+
+**Parse Tree:**
+```text
+start
+  declaration
+    jumlah
+    int
+    int_number  10
+  declaration
+    harga
+    float
+    float_number  2.5
+  declaration
+    total
+    float
+    mul
+      variable  jumlah
+      variable  harga
+  return_stmt
+    float
+    variable  total
+```
 
 Parser menghasilkan Parse Tree yang terdiri dari:
 - `declaration` untuk deklarasi variabel.
@@ -37,13 +61,20 @@ let jumlah int = 10
 
 [BERHASIL] Kesalahan sintaks berhasil dideteksi.
 
+```text
+Unexpected token Token('NAME', 'int') at line 2, column 12.
+Expected one of:
+    * COLON
+Previous tokens: [Token('NAME', 'jumlah')]
+```
+
 Parser menemukan token `NAME` berupa `int`, padahal tanda titik dua (`:`) diharapkan setelah nama variabel.
 
 **Kesimpulan:**
 
 Grammar berhasil mendeteksi kesalahan sintaks berupa tanda titik dua yang hilang pada deklarasi variabel.
 
-### C. Pengujian Ketidakcocokan Tipe pada Grammar
+### C. Pengujian Ketidakcocokan Tipe
 
 **Kode DSL:**
 ```text
@@ -51,16 +82,20 @@ let angka: int = 2.5
 ```
 
 **Hasil:**
-
+```text
 [INFO] Sintaks berhasil diparse.
-
-Grammar menerima struktur tersebut karena pemeriksaan kecocokan tipe belum dilakukan pada tahap parsing.
+[INFO] Deklarasi int menerima nilai float secara sintaks.
+[INFO] Pemeriksaan semantik diperlukan untuk mendeteksi
+ketidakcocokan tipe.
+```
 
 **Kesimpulan:**
 
-Diperlukan pemeriksaan semantik untuk mendeteksi ketidakcocokan antara tipe variabel dan nilai yang diberikan.
+Grammar menerima struktur sintaks tersebut karena pemeriksaan kecocokan tipe belum dilakukan pada tahap parsing. Diperlukan pemeriksaan semantik untuk memastikan nilai yang diberikan sesuai dengan tipe variabel.
 
 ---
+
+# PENGUJIAN INTERPRETER
 
 ### D. Pengujian Interpreter dengan Program Valid
 
@@ -95,9 +130,12 @@ Interpreter berhasil mem-parsing program, mengenali deklarasi variabel, memeriks
 
 ### E. Pengujian Ketidakcocokan Tipe Data
 
-**Kode DSL:**
+**Kode DSL pada `uji_error.dsl`:**
 ```text
-let angka: int = 2.5
+let a: int = 10
+let b: float = 2.5
+let hasil: int = a + b
+return int hasil
 ```
 
 **Perintah:**
@@ -108,14 +146,21 @@ python interpreter.py uji_error.dsl
 **Hasil:**
 ```text
 [OK] Sintaks berhasil diparse.
+[OK] Variabel 'a' dideklarasikan sebagai int.
+[OK] Variabel 'b' dideklarasikan sebagai float.
 
-[TYPE ERROR] Ketidakcocokan tipe:
-diharapkan int, tetapi ditemukan float.
+[TYPE ERROR] Ketidakcocokan tipe: diharapkan int, tetapi ditemukan float.
 ```
+
+**Analisis:**
+
+Variabel `a` memiliki tipe `int`, sedangkan variabel `b` memiliki tipe `float`. Operasi penjumlahan antara kedua variabel tersebut menghasilkan tipe `float`. Namun, variabel `hasil` dideklarasikan sebagai `int`.
+
+Interpreter berhasil mendeteksi ketidakcocokan antara tipe hasil operasi dan tipe variabel yang dideklarasikan.
 
 **Kesimpulan:**
 
-Interpreter berhasil mendeteksi ketidakcocokan tipe data ketika variabel bertipe `int` diberikan nilai bertipe `float`.
+Interpreter berhasil mendeteksi ketidakcocokan tipe data ketika hasil operasi numerik bertipe `float` dimasukkan ke variabel bertipe `int`.
 
 ### F. Pengujian Variabel Belum Dideklarasikan
 
@@ -133,7 +178,7 @@ let total: int = harga * 2
 
 **Kesimpulan:**
 
-Interpreter berhasil mendeteksi penggunaan variabel yang belum dideklarasikan melalui pemeriksaan symbol table.
+Interpreter dapat mendeteksi penggunaan variabel yang belum dideklarasikan melalui pemeriksaan symbol table.
 
 ### G. Pengujian Return Type Mismatch
 
@@ -144,14 +189,15 @@ return int angka
 ```
 
 **Hasil:**
-
+```text
 [OK] Sintaks berhasil diparse.
 
-[TYPE ERROR] Ketidakcocokan tipe: diharapkan `int`, tetapi ditemukan `float`.
+[TYPE ERROR] Ketidakcocokan tipe: diharapkan int, tetapi ditemukan float.
+```
 
 **Kesimpulan:**
 
-Interpreter berhasil mendeteksi ketidaksesuaian antara tipe return yang diminta dengan tipe ekspresi yang dikembalikan.
+Interpreter dapat mendeteksi ketidaksesuaian antara tipe return yang diminta dengan tipe ekspresi yang dikembalikan.
 
 ### H. Pengujian Operasi Pembagian
 
@@ -163,29 +209,30 @@ let hasil: float = a / b
 return float hasil
 ```
 
-**Hasil:**
-
+**Hasil yang diharapkan:**
+```text
 [OK] Sintaks berhasil diparse.
-
-[OK] Deklarasi variabel berhasil diperiksa.
-
-[OK] Operasi pembagian menghasilkan tipe `float`.
+[OK] Variabel 'a' dideklarasikan sebagai int.
+[OK] Variabel 'b' dideklarasikan sebagai int.
+[OK] Variabel 'hasil' dideklarasikan sebagai float.
+[OK] Return sesuai: float.
 
 [BERHASIL] Pemeriksaan tipe data selesai.
+```
 
 **Kesimpulan:**
 
-Interpreter berhasil memeriksa operasi pembagian dan mengenali hasil operasi sebagai tipe `float`.
+Interpreter mengenali operasi pembagian sebagai operasi yang menghasilkan tipe `float`, meskipun kedua operand bertipe `int`.
 
 ---
 
-### I. Kesimpulan Akhir
+# I. KESIMPULAN AKHIR
 
-Berdasarkan pengujian yang telah dilakukan, grammar DSL menggunakan Lark berhasil mengenali struktur program yang valid dan mendeteksi kesalahan sintaks.
+Berdasarkan pengujian yang telah dilakukan, grammar DSL menggunakan EBNF dan library Lark berhasil mengenali struktur program yang valid serta mendeteksi kesalahan sintaks.
 
 Implementasi interpreter melengkapi grammar dengan pemeriksaan semantik sederhana terhadap tipe data `int` dan `float`.
 
-Interpreter berhasil:
+Interpreter memiliki kemampuan untuk:
 1. Memeriksa deklarasi variabel.
 2. Memeriksa operasi aritmetika.
 3. Mendeteksi ketidakcocokan tipe data.
@@ -194,4 +241,4 @@ Interpreter berhasil:
 
 Dengan demikian, grammar dan interpreter dapat bekerja bersama untuk melakukan parsing serta pemeriksaan tipe data pada DSL sederhana.
 
-Pengujian menunjukkan bahwa parsing sintaks dan pemeriksaan semantik merupakan dua tahapan berbeda yang saling melengkapi.
+Pengujian menunjukkan bahwa parsing sintaks dan pemeriksaan semantik merupakan dua tahapan berbeda yang saling melengkapi. Grammar bertugas mengenali struktur program, sedangkan interpreter bertugas melakukan pemeriksaan tipe dan penggunaan variabel.
