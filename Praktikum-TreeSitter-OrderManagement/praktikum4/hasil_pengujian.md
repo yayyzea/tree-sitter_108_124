@@ -226,7 +226,7 @@ Interpreter mengenali operasi pembagian sebagai operasi yang menghasilkan tipe `
 
 ---
 
-# I. KESIMPULAN AKHIR
+# I. KESIMPULAN PRAKTIKUM 4
 
 Berdasarkan pengujian yang telah dilakukan, grammar DSL menggunakan EBNF dan library Lark berhasil mengenali struktur program yang valid serta mendeteksi kesalahan sintaks.
 
@@ -242,3 +242,40 @@ Interpreter memiliki kemampuan untuk:
 Dengan demikian, grammar dan interpreter dapat bekerja bersama untuk melakukan parsing serta pemeriksaan tipe data pada DSL sederhana.
 
 Pengujian menunjukkan bahwa parsing sintaks dan pemeriksaan semantik merupakan dua tahapan berbeda yang saling melengkapi. Grammar bertugas mengenali struktur program, sedangkan interpreter bertugas melakukan pemeriksaan tipe dan penggunaan variabel.
+
+---
+
+# J. PERBANDINGAN HASIL PRAKTIKUM 3 DAN PRAKTIKUM 4
+
+Praktikum 3 dan Praktikum 4 sama-sama membahas proses parsing dan pemeriksaan semantik pada program, tetapi menggunakan pendekatan dan cakupan pemeriksaan yang berbeda.
+
+Pada Praktikum 3, Tree-sitter digunakan untuk melakukan parsing terhadap source code Aplikasi Manajemen Order dan menghasilkan Concrete Syntax Tree (CST). Selanjutnya, Code Analyzer Python menelusuri struktur CST untuk memeriksa penggunaan variabel, atribut, argumen fungsi, operasi, dan nilai return. Hasil pengujian menunjukkan bahwa source code berhasil diparsing tanpa kesalahan sintaks, tetapi ditemukan enam kesalahan semantik, yaitu Argument Type Mismatch, Undefined Attribute, Undefined Variable, Type Incompatibility, dan Return Type Mismatch.
+
+Sementara itu, pada Praktikum 4, dibuat grammar DSL sederhana menggunakan EBNF dengan library Lark. Grammar digunakan untuk mengenali struktur program yang terdiri dari deklarasi variabel bertipe `int` dan `float`, operasi aritmetika, serta pernyataan `return`. Interpreter kemudian menggunakan `Transformer` dan *symbol table* untuk melakukan pemeriksaan semantik, seperti kecocokan tipe data, penggunaan variabel yang belum dideklarasikan, deklarasi ulang variabel, dan kesesuaian tipe return.
+
+### 1. Tabel Perbandingan Hasil Praktikum 3 dan Praktikum 4
+
+| Aspek | Praktikum 3 | Praktikum 4 |
+|---|---|---|
+| Bahasa input | Python | DSL sederhana |
+| Tools | Tree-sitter dan Code Analyzer Python | Lark dan interpreter Python |
+| Grammar | Menggunakan grammar Python | Membuat grammar sendiri menggunakan EBNF |
+| Hasil parsing | Concrete Syntax Tree (CST) | Parse Tree |
+| Metode pemeriksaan | Penelusuran node CST dan aturan semantik | Transformer dan symbol table |
+| Pemeriksaan sintaks | Memeriksa struktur sintaks source code Python | Memeriksa kesesuaian input dengan grammar DSL |
+| Pemeriksaan tipe | Tipe argumen, operasi, dan return | Tipe numerik int dan float |
+| Pemeriksaan variabel | Mendeteksi variabel yang belum dideklarasikan | Mendeteksi variabel yang belum dideklarasikan |
+| Pemeriksaan atribut | Mendeteksi atribut objek yang tidak ditemukan | Belum mencakup pemeriksaan atribut objek |
+| Hasil pengujian | Berhasil parsing dan menemukan enam kesalahan semantik | Berhasil menguji parsing dan mendeteksi kesalahan semantik sesuai aturan interpreter |
+
+### 2. Analisis Perbandingan
+
+Berdasarkan hasil kedua praktikum, dapat diketahui bahwa parsing dan pemeriksaan semantik merupakan dua tahapan yang saling berkaitan. Pada Praktikum 3, Tree-sitter menghasilkan CST yang digunakan sebagai dasar analisis semantik terhadap source code Python. Sedangkan pada Praktikum 4, Lark menghasilkan Parse Tree berdasarkan grammar DSL yang telah dibuat, kemudian interpreter melakukan pemeriksaan tipe data dan penggunaan variabel.
+
+Perbedaan utama keduanya terletak pada cakupan pemeriksaan. Praktikum 3 memiliki cakupan analisis yang lebih luas, seperti pemeriksaan tipe argumen fungsi dan atribut objek. Sementara itu, Praktikum 4 lebih berfokus pada pemeriksaan tipe numerik `int` dan `float`, operasi aritmetika, deklarasi variabel, serta tipe return.
+
+Hasil kedua praktikum juga menunjukkan bahwa keberhasilan parsing tidak selalu berarti program bebas dari kesalahan semantik. Grammar bertugas mengenali struktur sintaks program, sedangkan pemeriksaan semantik bertugas memastikan penggunaan variabel dan tipe data sesuai dengan aturan yang ditentukan.
+
+### 3. Kesimpulan Perbandingan
+
+Praktikum 3 berfokus pada pendeteksian kesalahan semantik pada source code Python yang sudah tersedia menggunakan Tree-sitter dan Code Analyzer. Sementara itu, Praktikum 4 berfokus pada pembuatan grammar DSL menggunakan EBNF dan interpreter Lark untuk melakukan parsing serta pemeriksaan tipe data. Kedua praktikum saling melengkapi dalam memberikan pemahaman mengenai hubungan antara grammar, parsing, struktur pohon sintaks, dan analisis semantik pada program.
