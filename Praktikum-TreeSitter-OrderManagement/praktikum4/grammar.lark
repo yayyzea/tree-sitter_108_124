@@ -1,0 +1,29 @@
+start: statement+
+
+?statement: declaration
+          | return_stmt
+
+declaration: "let" NAME ":" TYPE "=" expr
+return_stmt: "return" TYPE expr
+
+?expr: expr "+" term   -> add
+     | expr "-" term   -> sub
+     | term
+
+?term: term "*" atom   -> mul
+     | term "/" atom   -> div
+     | atom
+
+?atom: FLOAT           -> float_number
+     | INT             -> int_number
+     | NAME            -> variable
+     | "(" expr ")"
+
+TYPE: "int" | "float"
+
+FLOAT: /(?:[0-9]+\.[0-9]*|\.[0-9]+)/
+INT: /[0-9]+/
+NAME: /[a-zA-Z_][a-zA-Z0-9_]*/
+
+%import common.WS
+%ignore WS
