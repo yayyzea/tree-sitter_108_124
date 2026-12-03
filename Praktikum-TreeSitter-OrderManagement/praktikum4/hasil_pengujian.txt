@@ -1,0 +1,86 @@
+HASIL PENGUJIAN GRAMMAR DSL LARK - Praktikum 4 
+
+A. Pengujian Program Valid
+
+Kode DSL:
+let jumlah: int = 10
+let harga: float = 2.5
+let total: float = jumlah * harga
+return float total
+
+Hasil:
+[BERHASIL] Program valid berhasil diparse.
+
+Parse Tree:
+start
+  declaration
+    jumlah
+    int
+    int_number  10
+  declaration
+    harga
+    float
+    float_number        2.5
+  declaration
+    total
+    float
+    mul
+      variable  jumlah
+      variable  harga
+  return_stmt
+    float
+    variable    total
+
+Parser menghasilkan Parse Tree yang terdiri dari:
+- declaration untuk deklarasi variabel.
+- int_number untuk nilai integer.
+- float_number untuk nilai float.
+- mul untuk operasi perkalian.
+- return_stmt untuk pernyataan return.
+
+Kesimpulan:
+Grammar berhasil mengenali struktur program DSL yang valid.
+
+B. Pengujian Kesalahan Sintaks
+
+Kode DSL:
+let jumlah int = 10
+
+Hasil:
+[BERHASIL] Kesalahan sintaks berhasil dideteksi.
+Unexpected token Token('NAME', 'int') at line 2, column 12.
+Expected one of: 
+        * COLON
+Previous tokens: [Token('NAME', 'jumlah')]
+
+Parser menemukan token NAME 'int', padahal tanda
+titik dua (:) diharapkan setelah nama variabel.
+
+Kesimpulan:
+Grammar berhasil mendeteksi kesalahan sintaks berupa
+tanda titik dua yang hilang pada deklarasi variabel.
+
+C. Pengujian Ketidakcocokan Tipe
+
+Kode DSL:
+let angka: int = 2.5
+
+Hasil:
+[INFO] Sintaks berhasil diparse.
+[INFO] Deklarasi int menerima nilai float secara sintaks.
+[INFO] Pemeriksaan semantik diperlukan untuk mendeteksi
+ketidakcocokan tipe.
+
+Kesimpulan:
+Grammar menerima struktur sintaks tersebut karena
+pemeriksaan kecocokan tipe belum dilakukan oleh parser.
+Diperlukan pemeriksaan semantik untuk memastikan nilai
+float tidak diberikan kepada variabel bertipe int.
+
+D. KESIMPULAN
+
+Grammar DSL menggunakan Lark berhasil mengenali program valid dan mendeteksi kesalahan sintaks.
+
+Pengujian juga menunjukkan bahwa keberhasilan parsing tidak otomatis menjamin kecocokan tipe data. Oleh karena itu, diperlukan pemeriksaan semantik untuk memvalidasi penggunaan tipe numerik int dan float.
+
+Grammar ini menjadi dasar untuk implementasi interpreter dan pemeriksaan tipe pada tahap berikutnya.
