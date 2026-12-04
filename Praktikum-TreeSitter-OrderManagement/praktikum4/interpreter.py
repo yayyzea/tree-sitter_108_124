@@ -183,6 +183,35 @@ def run_checker(source):
         print("\n[ERROR]", error)
         return False
 
+def analyze(source: str, show_tree: bool = True) -> tuple[bool, str]:
+    output = []
+
+    try:
+        tree = PARSER.parse(source)
+        output.append("[OK] Sintaks berhasil diparse.")
+
+        if show_tree:
+            output.append("\n=== PARSE TREE ===")
+            output.append(tree.pretty())
+
+        checker = TypeChecker()
+        messages = checker.execute(tree)
+
+        output.extend(messages)
+        output.append("\n[BERHASIL] Pemeriksaan tipe data selesai.")
+        output.append(f"Symbol table: {checker.symbols}")
+
+        return True, "\n".join(output)
+
+    except UnexpectedInput as error:
+        output.append("\n[SYNTAX ERROR] Sintaks DSL tidak valid.")
+        output.append(error.get_context(source))
+        return False, "\n".join(output)
+
+    except SemanticError as error:
+        output.append(f"\n[SEMANTIC ERROR] {error}")
+        return False, "\n".join(output)
+
 def main():
     if len(sys.argv) > 1:
         source_path = Path(sys.argv[1])
