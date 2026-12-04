@@ -1,121 +1,169 @@
+from __future__ import annotations
+
+import argparse
 from pathlib import Path
+from pyexpat.errors import messages
 import sys
 
-from lark import Lark, Transformer
-from lark.exceptions import UnexpectedInput, VisitError
+from lark import Lark, Token, Tree
+from lark.exceptions import UnexpectedInput
 
+HERE = Path(__file__).resolve().parent
+GRAMMAR_PATH = HERE / "grammar.lark"
+PARSER = Lark(
+    GRAMMAR_PATH.read_text(encoding="utf-8"),
+    parser="lalr"
+)
 
-# Membaca grammar DSL dari folder yang sama
-GRAMMAR_PATH = Path(__file__).with_name("grammar.lark")
-grammar = GRAMMAR_PATH.read_text(encoding="utf-8")
+class SemanticError(Exception):
+    """Kesalahan semantik pada program DSL."""
 
-# Membuat parser Lark
-parser = Lark(grammar, parser="lalr")
+class TypeChecker:
+    """Menafsirkan parse tree dan memeriksa tipe dengan symbol table."""
 
+    def __init__(self) -> None:
+        self.symbols: dict[str, str] = {}
+        self.messages: list[str] = []
+        self.return_seen = False
 
-class TypeChecker(Transformer):
-    def __init__(self):
-        super().__init__()
-        self.symbols = {}
+    @staticmethod
+    def compatible(expected: str, actual: str) -> bool:
+        # Pelebaran int -> float diperbolehkan; float -> int tidak.
+        return expected == actual or (
+            expected == "float" and actual == "int"
+        )
 
-    # Literal angka
-    def int_number(self, items):
-        return "int"
-
-    def float_number(self, items):
-        return "float"
-
-    # Mengambil tipe variabel
-    def variable(self, items):
-        name = str(items[0])
-
-        if name not in self.symbols:
-            raise TypeError(
-                f"Variabel '{name}' belum dideklarasikan."
+    def infer(self, node: Tree | Token) -> str:
+        if isinstance(node, Token):
+            raise SemanticError(
+                f"Token tidak dapat dievaluasi sebagai ekspresi: {node}"
             )
 
-        return self.symbols[name]
+        kind = str(node.data)
 
-    # Memeriksa kompatibilitas tipe
-    def check_type(self, expected, actual):
-        if expected == "int" and actual == "float":
-            raise TypeError(
-                f"Ketidakcocokan tipe: diharapkan int, "
-                f"tetapi ditemukan float."
-            )
+        if kind == "int_number":
+            return "int"
 
-    # Pemeriksaan operasi numerik
-    def numeric_operation(self, items, operator):
-        left = items[0]
-        right = items[1]
-
-        if left not in ("int", "float") or right not in ("int", "float"):
-            raise TypeError(
-                f"Operasi {operator} hanya mendukung int dan float."
-            )
-
-        if left == "float" or right == "float":
+        if kind == "float_number":
             return "float"
 
-        return "int"
+        if kind == "variable":
+            name = str(node.children[0])
 
-    def add(self, items):
-        return self.numeric_operation(items, "+")
+            if name not in self.symbols:
+                raise SemanticError(
+                    f"Variabel '{name}' belum dideklarasikan."
+                )
 
-    def sub(self, items):
-        return self.numeric_operation(items, "-")
+            return self.symbols[name]
 
-    def mul(self, items):
-        return self.numeric_operation(items, "*")
+        if kind == "neg":
+            return self.infer(node.children[0])
 
-    def div(self, items):
-        self.numeric_operation(items, "/")
-        return "float"
+        if kind in {"add", "sub", "mul", "div"}:
+            left_type = self.infer(node.children[0])
+            right_type = self.infer(node.children[1])
 
-    # Pemeriksaan deklarasi variabel
-    def declaration(self, items):
-        name = str(items[0])
-        declared_type = str(items[1])
-        actual_type = items[2]
+            if kind == "div":
+                return "float"
 
-        if name in self.symbols:
-            raise TypeError(
-                f"Variabel '{name}' sudah dideklarasikan."
+            return (
+                "float"
+                if "float" in (left_type, right_type)
+                else "int"
             )
 
-        self.check_type(declared_type, actual_type)
-        self.symbols[name] = declared_type
-
-        print(
-            f"[OK] Variabel '{name}' "
-            f"dideklarasikan sebagai {declared_type}."
+        raise SemanticError(
+            f"Jenis ekspresi tidak dikenal: {kind}"
         )
 
-    # Pemeriksaan return
-    def return_stmt(self, items):
-        expected_type = str(items[0])
-        actual_type = items[1]
+    def execute(self, tree: Tree) -> list[str]:
+        if tree.data != "start":
+            raise SemanticError(
+                "Root parse tree tidak sesuai dengan program."
+            )
 
-        self.check_type(expected_type, actual_type)
+        for statement in tree.children:
+            if self.return_seen:
+                raise SemanticError(
+                    "Pernyataan tidak boleh muncul setelah return."
+                )
 
-        print(
-            f"[OK] Return sesuai: "
-            f"{expected_type}."
-        )
+            if not isinstance(statement, Tree):
+                continue
 
+            if statement.data == "declaration":
+                name = str(statement.children[0])
+                declared_type = str(statement.children[1])
+                actual_type = self.infer(statement.children[2])
+
+                if name in self.symbols:
+                    raise SemanticError(
+                        f"Variabel '{name}' sudah dideklarasikan."
+                    )
+
+                if not self.compatible(declared_type, actual_type):
+                    raise SemanticError(
+                        f"Variabel '{name}' bertipe {declared_type}, "
+                        f"tetapi ekspresinya bertipe {actual_type}."
+                    )
+
+                self.symbols[name] = declared_type
+
+                self.messages.append(
+                    f"[PASS] Variabel '{name}' dideklarasikan "
+                    f"sebagai {declared_type} "
+                    f"(ekspresi: {actual_type})."
+                )
+
+            elif statement.data == "return_stmt":
+                expected_type = str(statement.children[0])
+                actual_type = self.infer(statement.children[1])
+
+                if not self.compatible(expected_type, actual_type):
+                    raise SemanticError(
+                        f"Return mengharapkan {expected_type}, "
+                        f"tetapi ekspresi bertipe {actual_type}."
+                    )
+
+                self.messages.append(
+                    f"[PASS] Return sesuai: {expected_type} "
+                    f"(ekspresi: {actual_type})."
+                )
+
+                self.return_seen = True
+
+            else:
+                raise SemanticError(
+                    f"Statement tidak dikenal: {statement.data}"
+                )
+
+        if not self.return_seen:
+            raise SemanticError(
+                "Program harus memiliki satu pernyataan return."
+            )
+
+        return self.messages
 
 def run_checker(source):
     print("\n=== PEMERIKSAAN DSL ===")
 
     try:
         # Tahap 1: Parsing
-        tree = parser.parse(source)
+        tree = PARSER.parse(source)
 
         print("[OK] Sintaks berhasil diparse.")
 
+        # Menampilkan parse tree
+        print("\n=== PARSE TREE ===")
+        print(tree.pretty())
+
         # Tahap 2: Pemeriksaan semantik
         checker = TypeChecker()
-        checker.transform(tree)
+        messages = checker.execute(tree)
+
+        for message in messages:
+            print(message)
 
         print("\n[BERHASIL] Pemeriksaan tipe data selesai.")
         print("Symbol table:", checker.symbols)
@@ -127,14 +175,13 @@ def run_checker(source):
         print(error.get_context(source))
         return False
 
-    except VisitError as error:
-        print("\n[TYPE ERROR]", error.orig_exc)
+    except SemanticError as error:
+        print("\n[SEMANTIC ERROR]", error)
         return False
 
     except Exception as error:
         print("\n[ERROR]", error)
         return False
-
 
 def main():
     if len(sys.argv) > 1:
