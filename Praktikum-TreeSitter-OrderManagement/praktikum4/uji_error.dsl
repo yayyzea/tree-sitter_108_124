@@ -1,4 +1,4 @@
 let a: int = 10
-let b: int = 2
-let hasil: float = a / b
-return float hasil
+let b: float = 2.5
+let hasil: int = a + b
+return int hasil

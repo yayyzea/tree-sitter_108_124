@@ -14,7 +14,7 @@ class DSLTests(unittest.TestCase):
         """
         ok, report = analyze(source)
         self.assertTrue(ok, report)
-        self.assertIn("Parse Tree:", report)
+        self.assertIn("\n=== PARSE TREE ===", report)
         self.assertIn("[PASS] Return sesuai: float", report)
 
     def test_int_can_widen_to_float(self):

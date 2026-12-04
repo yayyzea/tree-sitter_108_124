@@ -1,11 +1,13 @@
-# HASIL PENGUJIAN GRAMMAR DAN INTERPRETER DSL LARK
-## Praktikum 4 – Pemeriksaan Tipe Data
+# Hasil Pengujian Praktikum 4 — DSL Numerik dengan EBNF dan Lark
 
-# PENGUJIAN GRAMMAR
+## 1. Pengujian grammar dan parse tree: program valid
 
-### A. Pengujian Program Valid
+**Perintah**
+```bash
+python interpreter.py contoh.dsl
+```
 
-**Kode DSL:**
+**Input (`contoh.dsl`)**
 ```text
 let jumlah: int = 10
 let harga: float = 2.5
@@ -13,12 +15,12 @@ let total: float = jumlah * harga
 return float total
 ```
 
-**Hasil:**
-
-[BERHASIL] Program valid berhasil diparse.
-
-**Parse Tree:**
+**Hasil aktual**
 ```text
+=== PEMERIKSAAN DSL ===
+[OK] Sintaks berhasil diparse.
+
+=== PARSE TREE ===
 start
   declaration
     jumlah
@@ -27,7 +29,7 @@ start
   declaration
     harga
     float
-    float_number  2.5
+    float_number        2.5
   declaration
     total
     float
@@ -36,101 +38,27 @@ start
       variable  harga
   return_stmt
     float
-    variable  total
-```
+    variable    total
 
-Parser menghasilkan Parse Tree yang terdiri dari:
-- `declaration` untuk deklarasi variabel.
-- `int_number` untuk nilai integer.
-- `float_number` untuk nilai float.
-- `mul` untuk operasi perkalian.
-- `return_stmt` untuk pernyataan return.
-
-**Kesimpulan:**
-
-Grammar berhasil mengenali struktur program DSL yang valid.
-
-### B. Pengujian Kesalahan Sintaks
-
-**Kode DSL:**
-```text
-let jumlah int = 10
-```
-
-**Hasil:**
-
-[BERHASIL] Kesalahan sintaks berhasil dideteksi.
-
-```text
-Unexpected token Token('NAME', 'int') at line 2, column 12.
-Expected one of:
-    * COLON
-Previous tokens: [Token('NAME', 'jumlah')]
-```
-
-Parser menemukan token `NAME` berupa `int`, padahal tanda titik dua (`:`) diharapkan setelah nama variabel.
-
-**Kesimpulan:**
-
-Grammar berhasil mendeteksi kesalahan sintaks berupa tanda titik dua yang hilang pada deklarasi variabel.
-
-### C. Pengujian Ketidakcocokan Tipe
-
-**Kode DSL:**
-```text
-let angka: int = 2.5
-```
-
-**Hasil:**
-```text
-[INFO] Sintaks berhasil diparse.
-[INFO] Deklarasi int menerima nilai float secara sintaks.
-[INFO] Pemeriksaan semantik diperlukan untuk mendeteksi
-ketidakcocokan tipe.
-```
-
-**Kesimpulan:**
-
-Grammar menerima struktur sintaks tersebut karena pemeriksaan kecocokan tipe belum dilakukan pada tahap parsing. Diperlukan pemeriksaan semantik untuk memastikan nilai yang diberikan sesuai dengan tipe variabel.
-
----
-
-# PENGUJIAN INTERPRETER
-
-### D. Pengujian Interpreter dengan Program Valid
-
-**Kode DSL:**
-```text
-let jumlah: int = 10
-let harga: float = 2.5
-let total: float = jumlah * harga
-return float total
-```
-
-**Perintah:**
-```powershell
-python interpreter.py contoh.dsl
-```
-
-**Hasil:**
-```text
-[OK] Sintaks berhasil diparse.
-[OK] Variabel 'jumlah' dideklarasikan sebagai int.
-[OK] Variabel 'harga' dideklarasikan sebagai float.
-[OK] Variabel 'total' dideklarasikan sebagai float.
-[OK] Return sesuai: float.
+[PASS] Variabel 'jumlah' dideklarasikan sebagai int (ekspresi: int).
+[PASS] Variabel 'harga' dideklarasikan sebagai float (ekspresi: float).
+[PASS] Variabel 'total' dideklarasikan sebagai float (ekspresi: float).
+[PASS] Return sesuai: float (ekspresi: float).
 
 [BERHASIL] Pemeriksaan tipe data selesai.
 Symbol table: {'jumlah': 'int', 'harga': 'float', 'total': 'float'}
 ```
 
-**Kesimpulan:**
+**Analisis:** Parser Lark mengenali deklarasi variabel, literal numerik, operasi perkalian, dan return. Interpreter kemudian menginferensikan tipe setiap ekspresi dan menyimpan tipe variabel pada symbol table.
 
-Interpreter berhasil mem-parsing program, mengenali deklarasi variabel, memeriksa operasi perkalian, dan memastikan tipe return sesuai.
+## 2. Pengujian ketidakcocokan tipe
 
-### E. Pengujian Ketidakcocokan Tipe Data
+**Perintah**
+```bash
+python interpreter.py uji_error.dsl
+```
 
-**Kode DSL pada `uji_error.dsl`:**
+**Input**
 ```text
 let a: int = 10
 let b: float = 2.5
@@ -138,144 +66,141 @@ let hasil: int = a + b
 return int hasil
 ```
 
-**Perintah:**
-```powershell
-python interpreter.py uji_error.dsl
-```
-
-**Hasil:**
+**Hasil aktual**
 ```text
+=== PEMERIKSAAN DSL ===
 [OK] Sintaks berhasil diparse.
-[OK] Variabel 'a' dideklarasikan sebagai int.
-[OK] Variabel 'b' dideklarasikan sebagai float.
 
-[TYPE ERROR] Ketidakcocokan tipe: diharapkan int, tetapi ditemukan float.
+=== PARSE TREE ===
+start
+  declaration
+    a
+    int
+    int_number  10
+  declaration
+    b
+    float
+    float_number        2.5
+  declaration
+    hasil
+    int
+    add
+      variable  a
+      variable  b
+  return_stmt
+    int
+    variable    hasil
+
+
+[SEMANTIC ERROR] Variabel 'hasil' bertipe int, tetapi ekspresinya bertipe float.
 ```
 
-**Analisis:**
+**Analisis:** Parsing tetap berhasil karena struktur DSL sesuai grammar. Kesalahan baru ditemukan pada tahap semantik: ekspresi `a + b` bertipe `float`, sedangkan `hasil` dideklarasikan sebagai `int`. Aturan implementasi mengizinkan pelebaran `int` ke `float`, tetapi menolak penyempitan `float` ke `int`.
 
-Variabel `a` memiliki tipe `int`, sedangkan variabel `b` memiliki tipe `float`. Operasi penjumlahan antara kedua variabel tersebut menghasilkan tipe `float`. Namun, variabel `hasil` dideklarasikan sebagai `int`.
+## 3. Pengujian variabel belum dideklarasikan
 
-Interpreter berhasil mendeteksi ketidakcocokan antara tipe hasil operasi dan tipe variabel yang dideklarasikan.
+**Perintah**
+```bash
+python interpreter.py uji_variabel_tidak_dikenal.dsl
+```
 
-**Kesimpulan:**
-
-Interpreter berhasil mendeteksi ketidakcocokan tipe data ketika hasil operasi numerik bertipe `float` dimasukkan ke variabel bertipe `int`.
-
-### F. Pengujian Variabel Belum Dideklarasikan
-
-**Kode DSL:**
+**Input**
 ```text
 let total: int = harga * 2
+return int total
 ```
 
-**Hasil:**
+**Hasil aktual**
 ```text
+=== PEMERIKSAAN DSL ===
 [OK] Sintaks berhasil diparse.
 
-[TYPE ERROR] Variabel 'harga' belum dideklarasikan.
+=== PARSE TREE ===
+start
+  declaration
+    total
+    int
+    mul
+      variable  harga
+      int_number        2
+  return_stmt
+    int
+    variable    total
+
+
+[SEMANTIC ERROR] Variabel 'harga' belum dideklarasikan.
 ```
 
-**Kesimpulan:**
+**Analisis:** Struktur sintaks diterima, tetapi interpreter tidak menemukan `harga` di symbol table saat ekspresi dievaluasi.
 
-Interpreter dapat mendeteksi penggunaan variabel yang belum dideklarasikan melalui pemeriksaan symbol table.
+## 4. Pengujian kesalahan sintaks
 
-### G. Pengujian Return Type Mismatch
+**Perintah**
+```bash
+python interpreter.py uji_sintaks_error.dsl
+```
 
-**Kode DSL:**
+**Input**
 ```text
-let angka: float = 2.5
-return int angka
+let jumlah int = 10
+return int jumlah
 ```
 
-**Hasil:**
+**Hasil aktual**
 ```text
-[OK] Sintaks berhasil diparse.
+=== PEMERIKSAAN DSL ===
 
-[TYPE ERROR] Ketidakcocokan tipe: diharapkan int, tetapi ditemukan float.
+[SYNTAX ERROR] Sintaks DSL tidak valid.
+let jumlah int = 10
+           ^
+
 ```
 
-**Kesimpulan:**
+**Analisis:** Parser mengharapkan tanda titik dua setelah nama variabel. Karena tanda tersebut tidak ada, input ditolak pada tahap parsing dan pemeriksaan semantik tidak dijalankan.
 
-Interpreter dapat mendeteksi ketidaksesuaian antara tipe return yang diminta dengan tipe ekspresi yang dikembalikan.
+## 5. Pengujian otomatis
 
-### H. Pengujian Operasi Pembagian
+**Perintah**
+```bash
+python -m unittest -v test_grammar.py
+```
 
-**Kode DSL:**
+**Hasil aktual**
 ```text
-let a: int = 10
-let b: int = 2
-let hasil: float = a / b
-return float hasil
+test_division_returns_float (test_grammar.DSLTests.test_division_returns_float) ... ok
+test_duplicate_declaration (test_grammar.DSLTests.test_duplicate_declaration) ... ok
+test_float_cannot_narrow_to_int (test_grammar.DSLTests.test_float_cannot_narrow_to_int) ... ok
+test_int_can_widen_to_float (test_grammar.DSLTests.test_int_can_widen_to_float) ... ok
+test_missing_colon_is_syntax_error (test_grammar.DSLTests.test_missing_colon_is_syntax_error) ... ok
+test_missing_return (test_grammar.DSLTests.test_missing_return) ... ok
+test_mixed_expression_is_float (test_grammar.DSLTests.test_mixed_expression_is_float) ... ok
+test_operator_precedence_and_parentheses (test_grammar.DSLTests.test_operator_precedence_and_parentheses) ... ok
+test_return_type_mismatch (test_grammar.DSLTests.test_return_type_mismatch) ... ok
+test_unary_minus_and_comments (test_grammar.DSLTests.test_unary_minus_and_comments) ... ok
+test_undefined_variable (test_grammar.DSLTests.test_undefined_variable) ... ok
+test_valid_int_float (test_grammar.DSLTests.test_valid_int_float) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.007s
+
 ```
 
-**Hasil yang diharapkan:**
-```text
-[OK] Sintaks berhasil diparse.
-[OK] Variabel 'a' dideklarasikan sebagai int.
-[OK] Variabel 'b' dideklarasikan sebagai int.
-[OK] Variabel 'hasil' dideklarasikan sebagai float.
-[OK] Return sesuai: float.
+Dua belas pengujian mencakup:
+1. Program valid dengan `int` dan `float`.
+2. Promosi tipe `int` menjadi `float`.
+3. Penolakan konversi implisit `float` menjadi `int`.
+4. Operasi dengan operand campuran.
+5. Pembagian yang menghasilkan `float`.
+6. Variabel yang belum dideklarasikan.
+7. Deklarasi ulang variabel.
+8. Ketidakcocokan tipe return.
+9. Kesalahan sintaks karena tanda titik dua hilang.
+10. Program tanpa return.
+11. Prioritas operator dan tanda kurung.
+12. Unary minus dan komentar.
 
-[BERHASIL] Pemeriksaan tipe data selesai.
-```
+## 6. Kesimpulan
 
-**Kesimpulan:**
+Grammar EBNF telah diterjemahkan menjadi grammar Lark dan digunakan untuk menghasilkan parse tree. Pengujian menunjukkan bahwa parser dapat menerima program DSL yang sesuai grammar serta menolak program dengan kesalahan sintaks.
 
-Interpreter mengenali operasi pembagian sebagai operasi yang menghasilkan tipe `float`, meskipun kedua operand bertipe `int`.
-
----
-
-# I. KESIMPULAN PRAKTIKUM 4
-
-Berdasarkan pengujian yang telah dilakukan, grammar DSL menggunakan EBNF dan library Lark berhasil mengenali struktur program yang valid serta mendeteksi kesalahan sintaks.
-
-Implementasi interpreter melengkapi grammar dengan pemeriksaan semantik sederhana terhadap tipe data `int` dan `float`.
-
-Interpreter memiliki kemampuan untuk:
-1. Memeriksa deklarasi variabel.
-2. Memeriksa operasi aritmetika.
-3. Mendeteksi ketidakcocokan tipe data.
-4. Mendeteksi variabel yang belum dideklarasikan.
-5. Memeriksa kesesuaian tipe return.
-
-Dengan demikian, grammar dan interpreter dapat bekerja bersama untuk melakukan parsing serta pemeriksaan tipe data pada DSL sederhana.
-
-Pengujian menunjukkan bahwa parsing sintaks dan pemeriksaan semantik merupakan dua tahapan berbeda yang saling melengkapi. Grammar bertugas mengenali struktur program, sedangkan interpreter bertugas melakukan pemeriksaan tipe dan penggunaan variabel.
-
----
-
-# J. PERBANDINGAN HASIL PRAKTIKUM 3 DAN PRAKTIKUM 4
-
-Praktikum 3 dan Praktikum 4 sama-sama membahas proses parsing dan pemeriksaan semantik pada program, tetapi menggunakan pendekatan dan cakupan pemeriksaan yang berbeda.
-
-Pada Praktikum 3, Tree-sitter digunakan untuk melakukan parsing terhadap source code Aplikasi Manajemen Order dan menghasilkan Concrete Syntax Tree (CST). Selanjutnya, Code Analyzer Python menelusuri struktur CST untuk memeriksa penggunaan variabel, atribut, argumen fungsi, operasi, dan nilai return. Hasil pengujian menunjukkan bahwa source code berhasil diparsing tanpa kesalahan sintaks, tetapi ditemukan enam kesalahan semantik, yaitu Argument Type Mismatch, Undefined Attribute, Undefined Variable, Type Incompatibility, dan Return Type Mismatch.
-
-Sementara itu, pada Praktikum 4, dibuat grammar DSL sederhana menggunakan EBNF dengan library Lark. Grammar digunakan untuk mengenali struktur program yang terdiri dari deklarasi variabel bertipe `int` dan `float`, operasi aritmetika, serta pernyataan `return`. Interpreter kemudian menggunakan `Transformer` dan *symbol table* untuk melakukan pemeriksaan semantik, seperti kecocokan tipe data, penggunaan variabel yang belum dideklarasikan, deklarasi ulang variabel, dan kesesuaian tipe return.
-
-### 1. Tabel Perbandingan Hasil Praktikum 3 dan Praktikum 4
-
-| Aspek | Praktikum 3 | Praktikum 4 |
-|---|---|---|
-| Bahasa input | Python | DSL sederhana |
-| Tools | Tree-sitter dan Code Analyzer Python | Lark dan interpreter Python |
-| Grammar | Menggunakan grammar Python | Membuat grammar sendiri menggunakan EBNF |
-| Hasil parsing | Concrete Syntax Tree (CST) | Parse Tree |
-| Metode pemeriksaan | Penelusuran node CST dan aturan semantik | Transformer dan symbol table |
-| Pemeriksaan sintaks | Memeriksa struktur sintaks source code Python | Memeriksa kesesuaian input dengan grammar DSL |
-| Pemeriksaan tipe | Tipe argumen, operasi, dan return | Tipe numerik int dan float |
-| Pemeriksaan variabel | Mendeteksi variabel yang belum dideklarasikan | Mendeteksi variabel yang belum dideklarasikan |
-| Pemeriksaan atribut | Mendeteksi atribut objek yang tidak ditemukan | Belum mencakup pemeriksaan atribut objek |
-| Hasil pengujian | Berhasil parsing dan menemukan enam kesalahan semantik | Berhasil menguji parsing dan mendeteksi kesalahan semantik sesuai aturan interpreter |
-
-### 2. Analisis Perbandingan
-
-Berdasarkan hasil kedua praktikum, dapat diketahui bahwa parsing dan pemeriksaan semantik merupakan dua tahapan yang saling berkaitan. Pada Praktikum 3, Tree-sitter menghasilkan CST yang digunakan sebagai dasar analisis semantik terhadap source code Python. Sedangkan pada Praktikum 4, Lark menghasilkan Parse Tree berdasarkan grammar DSL yang telah dibuat, kemudian interpreter melakukan pemeriksaan tipe data dan penggunaan variabel.
-
-Perbedaan utama keduanya terletak pada cakupan pemeriksaan. Praktikum 3 memiliki cakupan analisis yang lebih luas, seperti pemeriksaan tipe argumen fungsi dan atribut objek. Sementara itu, Praktikum 4 lebih berfokus pada pemeriksaan tipe numerik `int` dan `float`, operasi aritmetika, deklarasi variabel, serta tipe return.
-
-Hasil kedua praktikum juga menunjukkan bahwa keberhasilan parsing tidak selalu berarti program bebas dari kesalahan semantik. Grammar bertugas mengenali struktur sintaks program, sedangkan pemeriksaan semantik bertugas memastikan penggunaan variabel dan tipe data sesuai dengan aturan yang ditentukan.
-
-### 3. Kesimpulan Perbandingan
-
-Praktikum 3 berfokus pada pendeteksian kesalahan semantik pada source code Python yang sudah tersedia menggunakan Tree-sitter dan Code Analyzer. Sementara itu, Praktikum 4 berfokus pada pembuatan grammar DSL menggunakan EBNF dan interpreter Lark untuk melakukan parsing serta pemeriksaan tipe data. Kedua praktikum saling melengkapi dalam memberikan pemahaman mengenai hubungan antara grammar, parsing, struktur pohon sintaks, dan analisis semantik pada program.
+Interpreter memproses parse tree untuk melakukan pemeriksaan tipe numerik `int` dan `float`. Pemeriksaan dilakukan menggunakan inferensi tipe ekspresi dan symbol table. Dengan demikian, implementasi memisahkan pemeriksaan sintaks dari pemeriksaan semantik: input dapat lolos parsing tetapi tetap ditolak oleh interpreter jika tipe atau penggunaan variabel tidak sesuai aturan.
