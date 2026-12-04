@@ -6,24 +6,25 @@ start: statement+
 declaration: "let" NAME ":" TYPE "=" expr
 return_stmt: "return" TYPE expr
 
-?expr: expr "+" term   -> add
-     | expr "-" term   -> sub
+?expr: expr "+" term       -> add
+     | expr "-" term       -> sub
      | term
 
-?term: term "*" atom   -> mul
-     | term "/" atom   -> div
-     | atom
+?term: term "*" factor     -> mul
+     | term "/" factor     -> div
+     | factor
 
-?atom: FLOAT           -> float_number
-     | INT             -> int_number
-     | NAME            -> variable
-     | "(" expr ")"
+?factor: "-" factor        -> neg
+       | FLOAT             -> float_number
+       | INT               -> int_number
+       | NAME              -> variable
+       | "(" expr ")"
 
 TYPE: "int" | "float"
-
-FLOAT: /(?:[0-9]+\.[0-9]*|\.[0-9]+)/
+FLOAT.2: /(?:[0-9]+\.[0-9]*|\.[0-9]+)/
 INT: /[0-9]+/
 NAME: /[a-zA-Z_][a-zA-Z0-9_]*/
 
 %import common.WS
 %ignore WS
+%ignore /#[^\n]*/
